@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BMWCAR — Luxury BMW Sales &amp; Purchase Showroom</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="m-stripe"></div>
+
+  <!-- Navbar -->
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="#top" class="brand">
+        <div class="brand-logo" aria-hidden="true"></div>
+        <div class="brand-text">BMW<span>CAR</span></div>
+      </a>
+
+      <ul class="nav-links">
+        <li><a href="#showroom">Showroom</a></li>
+        <li><a href="#sell-bmw">Sell Your BMW</a></li>
+        <li><a href="#track-order">Order &amp; Delivery</a></li>
+        <li><a href="#contact">WhatsApp</a></li>
+      </ul>
+
+      <div class="nav-actions">
+        <button class="btn btn-ghost btn-sm" id="btn-account">
+          👤 <span id="nav-account-label">Account</span>
+        </button>
+        <button class="btn btn-outline btn-sm" id="btn-admin">
+          ⚙️ Admin
+        </button>
+        <button class="btn btn-primary btn-sm" id="btn-cart">
+          🛒 Cart <span class="badge-count" id="cart-count">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hero Section -->
+  <section class="hero" id="top">
+    <div class="container hero-grid">
+      <div>
+        <div class="hero-tag">🏁 Certified BMW Sales &amp; Purchase</div>
+        <h1>Drive Pure <span>BMW Performance</span> Today</h1>
+        <p>
+          BMWCAR par nayi aur certified pre-owned BMW cars khareedein ya apni BMW bechein.
+          Instant online booking, secure payment, aur doorstep flatbed delivery.
+        </p>
+        <div class="hero-cta">
+          <a href="#showroom" class="btn btn-primary">Explore BMWs</a>
+          <a href="#sell-bmw" class="btn btn-outline">Sell / Trade-In Your BMW</a>
+          <a href="#track-order" class="btn btn-ghost">Track Delivery</a>
+        </div>
+        <div class="hero-stats">
+          <div class="stat-item">
+            <strong id="stat-cars">6+</strong>
+            <span>BMW Models Ready</span>
+          </div>
+          <div class="stat-item">
+            <strong>100%</strong>
+            <span>Inspected &amp; Verified</span>
+          </div>
+          <div class="stat-item">
+            <strong>24/7</strong>
+            <span>WhatsApp Concierge</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="hero-visual">
+        <img src="assets/images/bmw-m4.jpg" alt="BMW M4 Competition" id="hero-featured-img" />
+        <div class="hero-visual-overlay">
+          <div>
+            <small style="color:#7eb5ff;font-weight:700;">FEATURED MODEL</small>
+            <h3 style="font-size:1.35rem;">2025 BMW M4 Competition</h3>
+            <p style="margin:0;font-size:0.88rem;">503 HP • 0-100 km/h in 3.5s</p>
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="app.openCarModal('bmw-m4')">View Details</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Showroom & Product Search -->
+  <section class="section" id="showroom">
+    <div class="container">
+      <div class="section-header">
+        <div>
+          <h2>BMW Showroom</h2>
+          <p>Search by model, filter by series or condition, and add to cart for instant booking.</p>
+        </div>
+        <div id="results-count" style="color:var(--text-secondary);font-size:0.9rem;"></div>
+      </div>
+
+      <!-- Product Search & Filters -->
+      <div class="search-panel">
+        <input type="text" id="search-input" class="input" placeholder="Search BMW model (e.g. M4, M5, X5, i7, Electric)..." />
+        <select id="filter-series" class="select">
+          <option value="all">All Series</option>
+          <option value="M Series">M Series</option>
+          <option value="X Series">X Series (SUV)</option>
+          <option value="i Series">i Series (Electric)</option>
+          <option value="Sedan">Luxury Sedan</option>
+        </select>
+        <select id="filter-condition" class="select">
+          <option value="all">All Conditions</option>
+          <option value="New">Brand New</option>
+          <option value="Pre-Owned">Certified Pre-Owned</option>
+        </select>
+        <select id="sort-by" class="select">
+          <option value="featured">Sort: Featured</option>
+          <option value="price-asc">Price: Low to High</option>
+          <option value="price-desc">Price: High to Low</option>
+          <option value="hp-desc">Power: Highest HP</option>
+        </select>
+        <button class="btn btn-ghost" id="btn-reset-filters">Reset</button>
+      </div>
+
+      <div class="cars-grid" id="cars-grid"></div>
+    </div>
+  </section>
+
+  <!-- Sell Your BMW & Order Tracking -->
+  <section class="section section-alt">
+    <div class="container two-col">
+      <!-- Sell / Purchase Request -->
+      <div class="panel-card" id="sell-bmw">
+        <h2 style="margin-bottom:6px;">Sell Your BMW to BMWCAR</h2>
+        <p style="color:var(--text-secondary);font-size:0.92rem;margin-bottom:20px;">
+          Apni BMW car sell karna chahte hain? Details submit karein — hamari team aapko best offer degi.
+        </p>
+        <form id="sell-form" class="form-grid">
+          <div class="form-group">
+            <label>Owner Name</label>
+            <input type="text" class="input" id="sell-name" required placeholder="e.g. Ahmed Khan" />
+          </div>
+          <div class="form-group">
+            <label>Phone / WhatsApp</label>
+            <input type="tel" class="input" id="sell-phone" required placeholder="+92 300 1234567" />
+          </div>
+          <div class="form-group">
+            <label>BMW Model</label>
+            <input type="text" class="input" id="sell-model" required placeholder="e.g. BMW 530i M Sport" />
+          </div>
+          <div class="form-group">
+            <label>Model Year</label>
+            <input type="number" class="input" id="sell-year" required min="2005" max="2026" value="2022" />
+          </div>
+          <div class="form-group">
+            <label>Mileage (km)</label>
+            <input type="number" class="input" id="sell-mileage" required min="0" placeholder="e.g. 24000" />
+          </div>
+          <div class="form-group">
+            <label>Asking Price ($ USD)</label>
+            <input type="number" class="input" id="sell-price" required min="5000" placeholder="e.g. 52000" />
+          </div>
+          <div class="form-group full">
+            <label>Condition &amp; Notes</label>
+            <textarea class="textarea" id="sell-notes" rows="2" placeholder="Service history, color, city..."></textarea>
+          </div>
+          <div class="form-group full">
+            <button type="submit" class="btn btn-primary">Submit Car for Valuation</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Order & Delivery Tracking -->
+      <div class="panel-card" id="track-order">
+        <h2 style="margin-bottom:6px;">Order &amp; Delivery Tracking</h2>
+        <p style="color:var(--text-secondary);font-size:0.92rem;margin-bottom:20px;">
+          Apna Order ID enter karein aur live delivery status dekhein (e.g. <code>BMW-1001</code>).
+        </p>
+        <div style="display:flex;gap:10px;">
+          <input type="text" id="track-input" class="input" placeholder="Enter Order ID (e.g. BMW-1001)" />
+          <button class="btn btn-primary" id="btn-track">Track</button>
+        </div>
+        <div id="track-result" style="margin-top:20px;"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- WhatsApp Contact Section -->
+  <section class="section" id="contact">
+    <div class="container">
+      <div class="panel-card" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:20px;border-color:rgba(37,211,102,0.35);">
+        <div>
+          <h2>Direct WhatsApp Concierge</h2>
+          <p style="color:var(--text-secondary);margin-top:6px;">
+            Test drive book karni ho, car ki inspection report chahiye ho, ya price negotiate karni ho — seedha WhatsApp par baat karein.
+          </p>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <a href="#" id="whatsapp-direct-link" target="_blank" rel="noopener" class="btn btn-whatsapp">
+            💬 Chat on WhatsApp
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="container">
+      <p><strong>BMWCAR</strong> — Luxury BMW Sales, Purchase &amp; Doorstep Delivery • All Rights Reserved</p>
+    </div>
+  </footer>
+
+  <!-- Floating WhatsApp Button -->
+  <a href="#" id="whatsapp-fab" target="_blank" rel="noopener" class="whatsapp-fab">
+    💬 WhatsApp Us
+  </a>
+
+  <!-- Cart Drawer -->
+  <div class="drawer-backdrop" id="cart-drawer">
+    <div class="drawer">
+      <div class="drawer-header">
+        <h3>Your BMWCAR Cart</h3>
+        <button class="close-btn" onclick="app.closeDrawers()">✕</button>
+      </div>
+      <div class="drawer-body" id="cart-items"></div>
+      <div class="drawer-footer">
+        <div style="display:flex;justify-content:space-between;margin-bottom:14px;font-size:1.05rem;">
+          <span>Total Amount</span>
+          <strong id="cart-total">$0</strong>
+        </div>
+        <button class="btn btn-primary" style="width:100%;" id="btn-checkout">
+          Proceed to Online Payment &amp; Delivery
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Car Details Modal -->
+  <div class="modal-backdrop" id="car-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="car-modal-title">BMW Details</h3>
+        <button class="close-btn" onclick="app.closeModals()">✕</button>
+      </div>
+      <div class="modal-body" id="car-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Checkout & Online Payment Modal -->
+  <div class="modal-backdrop" id="checkout-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Online Payment &amp; Delivery</h3>
+        <button class="close-btn" onclick="app.closeModals()">✕</button>
+      </div>
+      <div class="modal-body">
+        <form id="checkout-form" class="form-grid">
+          <div class="form-group full">
+            <label>Delivery Method</label>
+            <select class="select" id="chk-delivery-type">
+              <option value="Home Flatbed Delivery">Home Flatbed Delivery (Insured Carrier)</option>
+              <option value="Showroom Pickup">BMWCAR Showroom VIP Pickup</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Full Name</label>
+            <input type="text" class="input" id="chk-name" required />
+          </div>
+          <div class="form-group">
+            <label>Phone / WhatsApp</label>
+            <input type="tel" class="input" id="chk-phone" required />
+          </div>
+          <div class="form-group full">
+            <label>Delivery Address &amp; City</label>
+            <input type="text" class="input" id="chk-address" required placeholder="House #, Street, Sector/Area, City" />
+          </div>
+
+          <div class="form-group full" style="margin-top:8px;">
+            <label>Select Online Payment Method</label>
+            <div class="payment-methods" id="payment-methods">
+              <div class="pay-option selected" data-method="Credit/Debit Card">💳 Credit / Debit Card</div>
+              <div class="pay-option" data-method="Bank Transfer">🏦 Bank Transfer</div>
+              <div class="pay-option" data-method="Digital Wallet">📱 JazzCash / EasyPaisa</div>
+            </div>
+          </div>
+
+          <div class="form-group full" id="card-fields">
+            <div class="form-grid">
+              <div class="form-group full">
+                <label>Card Number</label>
+                <input type="text" class="input" id="chk-card" placeholder="4532 •••• •••• 8891" maxlength="19" />
+              </div>
+              <div class="form-group">
+                <label>Expiry (MM/YY)</label>
+                <input type="text" class="input" id="chk-exp" placeholder="09/28" maxlength="5" />
+              </div>
+              <div class="form-group">
+                <label>CVV</label>
+                <input type="password" class="input" id="chk-cvv" placeholder="•••" maxlength="4" />
+              </div>
+            </div>
+          </div>
+
+          <div class="form-group full" id="alt-payment-info" style="display:none;">
+            <div style="padding:12px;background:var(--bg-primary);border:1px solid var(--border-subtle);border-radius:8px;font-size:0.88rem;color:var(--text-secondary);">
+              Payment instructions aur account IBAN/Wallet number order confirm hone ke baad receipt par show hoga.
+            </div>
+          </div>
+
+          <div class="form-group full" style="margin-top:8px;">
+            <button type="submit" class="btn btn-primary" style="width:100%;">
+              Pay &amp; Confirm Order (<span id="chk-total-btn">$0</span>)
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Customer Account Modal -->
+  <div class="modal-backdrop" id="account-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Customer Account</h3>
+        <button class="close-btn" onclick="app.closeModals()">✕</button>
+      </div>
+      <div class="modal-body" id="account-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Admin Dashboard Modal -->
+  <div class="modal-backdrop" id="admin-modal">
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <h3>BMWCAR Admin Dashboard</h3>
+        <button class="close-btn" onclick="app.closeModals()">✕</button>
+      </div>
+      <div class="modal-body" id="admin-modal-body"></div>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toast-container"></div>
+
+  <script src="js/data.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/admin.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
