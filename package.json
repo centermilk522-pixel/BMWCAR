@@ -1,0 +1,8 @@
+{
+  "name": "bmwcar-showroom",
+  "version": "1.0.0",
+  "description": "BMWCAR Luxury BMW Sales & Purchase Showroom with MongoDB Atlas & Vercel API",
+  "dependencies": {
+    "mongodb": "^6.12.0"
+  }
+}

@@ -1,8 +1,8 @@
 const app = {
   selectedPayment: 'Credit/Debit Card',
 
-  init() {
-    store.init();
+  async init() {
+    await store.init();
     this.bindEvents();
     this.renderCars();
     this.renderCart();
@@ -11,7 +11,6 @@ const app = {
   },
 
   bindEvents() {
-    // Search & filters
     ['search-input', 'filter-series', 'filter-condition', 'sort-by'].forEach(id => {
       document.getElementById(id).addEventListener('input', () => this.renderCars());
       document.getElementById(id).addEventListener('change', () => this.renderCars());
@@ -25,15 +24,10 @@ const app = {
       this.renderCars();
     };
 
-    // Navbar actions
     document.getElementById('btn-cart').onclick = () => this.openCart();
     document.getElementById('btn-account').onclick = () => this.openAccountModal();
-    document.getElementById('btn-admin').onclick = () => {
-      adminUI.render();
-      document.getElementById('admin-modal').classList.add('open');
-    };
+    document.getElementById('btn-admin').onclick = () => adminUI.open();
 
-    // Checkout button in cart
     document.getElementById('btn-checkout').onclick = () => {
       if (store.state.cart.length === 0) {
         this.toast('Your cart is empty! Add a BMW first.');
@@ -43,7 +37,6 @@ const app = {
       this.openCheckoutModal();
     };
 
-    // Payment method selection
     document.querySelectorAll('.pay-option').forEach(opt => {
       opt.onclick = () => {
         document.querySelectorAll('.pay-option').forEach(o => o.classList.remove('selected'));
@@ -55,10 +48,9 @@ const app = {
       };
     });
 
-    // Checkout submit
-    document.getElementById('checkout-form').onsubmit = (e) => {
+    document.getElementById('checkout-form').onsubmit = async (e) => {
       e.preventDefault();
-      const order = store.placeOrder({
+      const order = await store.placeOrder({
         name: document.getElementById('chk-name').value.trim(),
         phone: document.getElementById('chk-phone').value.trim(),
         address: document.getElementById('chk-address').value.trim(),
@@ -70,16 +62,15 @@ const app = {
         this.renderCart();
         this.renderCars();
         document.getElementById('track-input').value = order.id;
-        this.trackOrder(order.id);
-        this.toast(`Order ${order.id} confirmed! Check Order & Delivery section.`);
+        await this.trackOrder(order.id);
+        this.toast(`Order ${order.id} saved! Check Order & Delivery section.`);
         document.getElementById('track-order').scrollIntoView({ behavior: 'smooth' });
       }
     };
 
-    // Sell Your BMW form
-    document.getElementById('sell-form').onsubmit = (e) => {
+    document.getElementById('sell-form').onsubmit = async (e) => {
       e.preventDefault();
-      const req = store.submitSellRequest({
+      const req = await store.submitSellRequest({
         name: document.getElementById('sell-name').value.trim(),
         phone: document.getElementById('sell-phone').value.trim(),
         model: document.getElementById('sell-model').value.trim(),
@@ -92,13 +83,11 @@ const app = {
       this.toast(`Valuation request ${req.id} submitted! Our team will contact you.`);
     };
 
-    // Order tracking
     document.getElementById('btn-track').onclick = () => {
       const id = document.getElementById('track-input').value.trim().toUpperCase();
       this.trackOrder(id);
     };
 
-    // Backdrop click to close
     document.querySelectorAll('.modal-backdrop, .drawer-backdrop').forEach(el => {
       el.addEventListener('click', (e) => {
         if (e.target === el) {
@@ -222,8 +211,8 @@ const app = {
     document.getElementById('car-modal').classList.add('open');
   },
 
-  toggleWish(carId) {
-    const res = store.toggleWishlist(carId);
+  async toggleWish(carId) {
+    const res = await store.toggleWishlist(carId);
     if (!res.ok) {
       this.toast(res.msg);
       return;
@@ -271,11 +260,12 @@ const app = {
     document.getElementById('checkout-modal').classList.add('open');
   },
 
-  trackOrder(orderId) {
+  async trackOrder(orderId) {
     const box = document.getElementById('track-result');
-    const order = store.state.orders.find(o => o.id.toUpperCase() === orderId.toUpperCase());
+    box.innerHTML = `<p style="color:var(--text-secondary);">Searching order...</p>`;
+    const order = await store.findOrder(orderId);
     if (!order) {
-      box.innerHTML = `<div style="color:#fca5a5;">Order ID <code>${orderId}</code> not found. Try <code>BMW-1001</code>.</div>`;
+      box.innerHTML = `<div style="color:#fca5a5;">Order ID <code>${orderId}</code> not found.</div>`;
       return;
     }
 
@@ -307,7 +297,7 @@ const app = {
     label.textContent = store.state.currentUser ? store.state.currentUser.name.split(' ')[0] : 'Account';
   },
 
-  openAccountModal() {
+  async openAccountModal() {
     const body = document.getElementById('account-modal-body');
     const user = store.state.currentUser;
 
@@ -332,41 +322,50 @@ const app = {
         </div>
       `;
 
-      document.getElementById('login-form').onsubmit = (e) => {
+      document.getElementById('login-form').onsubmit = async (e) => {
         e.preventDefault();
         const email = document.getElementById('log-email').value.trim().toLowerCase();
-        const pass = document.getElementById('log-pass').value;
-        const found = store.state.users.find(u => u.email.toLowerCase() === email && u.password === pass);
-        if (!found) return this.toast('Invalid email or password!');
-        store.state.currentUser = found;
+        const password = document.getElementById('log-pass').value;
+        try {
+          const res = await store.api('/api/auth', { method: 'POST', body: JSON.stringify({ action: 'login', email, password }) });
+          store.state.currentUser = res.user;
+        } catch (err) {
+          if (store.dbConnected) return this.toast(err.message);
+          const found = store.state.users.find(u => u.email.toLowerCase() === email && u.password === password);
+          if (!found) return this.toast('Invalid email or password!');
+          store.state.currentUser = found;
+        }
         store.save();
         this.syncAccountNav();
         this.openAccountModal();
-        this.toast(`Welcome back, ${found.name}!`);
+        this.toast(`Welcome back, ${store.state.currentUser.name}!`);
       };
 
-      document.getElementById('reg-form').onsubmit = (e) => {
+      document.getElementById('reg-form').onsubmit = async (e) => {
         e.preventDefault();
+        const name = document.getElementById('reg-name').value.trim();
         const email = document.getElementById('reg-email').value.trim().toLowerCase();
-        if (store.state.users.some(u => u.email.toLowerCase() === email)) {
-          return this.toast('Account with this email already exists!');
+        const phone = document.getElementById('reg-phone').value.trim();
+        const password = document.getElementById('reg-pass').value;
+        try {
+          const res = await store.api('/api/auth', { method: 'POST', body: JSON.stringify({ action: 'register', name, email, phone, password }) });
+          store.state.currentUser = res.user;
+        } catch (err) {
+          if (store.dbConnected) return this.toast(err.message);
+          if (store.state.users.some(u => u.email.toLowerCase() === email)) {
+            return this.toast('Account with this email already exists!');
+          }
+          const newUser = { name, email, phone, password, wishlist: [] };
+          store.state.users.push(newUser);
+          store.state.currentUser = newUser;
         }
-        const newUser = {
-          name: document.getElementById('reg-name').value.trim(),
-          email,
-          phone: document.getElementById('reg-phone').value.trim(),
-          password: document.getElementById('reg-pass').value,
-          wishlist: []
-        };
-        store.state.users.push(newUser);
-        store.state.currentUser = newUser;
         store.save();
         this.syncAccountNav();
         this.openAccountModal();
         this.toast('Account created & logged in!');
       };
     } else {
-      const myOrders = store.state.orders.filter(o => o.customerEmail.toLowerCase() === user.email.toLowerCase());
+      const myOrders = await store.getCustomerOrders(user.email);
       const wishCars = store.state.cars.filter(c => (user.wishlist || []).includes(c.id));
 
       body.innerHTML = `

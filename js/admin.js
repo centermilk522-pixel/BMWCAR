@@ -1,6 +1,14 @@
 const adminUI = {
   activeTab: 'overview',
 
+  async open() {
+    document.getElementById('admin-modal').classList.add('open');
+    if (store.state.isAdmin) {
+      await store.loadAdminData();
+    }
+    this.render();
+  },
+
   render() {
     const body = document.getElementById('admin-modal-body');
     if (!store.state.isAdmin) {
@@ -13,41 +21,56 @@ const adminUI = {
           <form id="admin-login-form" style="display:flex;flex-direction:column;gap:12px;text-align:left;">
             <div class="form-group">
               <label>Admin PIN / Password</label>
-              <input type="password" id="admin-pin" class="input" placeholder="Enter PIN (demo: admin123)" required />
+              <input type="password" id="admin-pin" class="input" placeholder="Enter PIN (default: admin123)" required />
             </div>
             <button type="submit" class="btn btn-primary">Unlock Admin Dashboard</button>
             <button type="button" class="btn btn-ghost" onclick="adminUI.demoLogin()">⚡ 1-Click Demo Admin Login</button>
           </form>
         </div>
       `;
-      document.getElementById('admin-login-form').onsubmit = (e) => {
+      document.getElementById('admin-login-form').onsubmit = async (e) => {
         e.preventDefault();
         const pin = document.getElementById('admin-pin').value.trim();
-        if (pin === 'admin123') {
+        let ok = false;
+        try {
+          await store.api('/api/auth', { method: 'POST', body: JSON.stringify({ action: 'admin-login', pin }) });
+          ok = true;
+        } catch (err) {
+          if (!store.dbConnected && pin === 'admin123') ok = true;
+        }
+        if (ok) {
           store.state.isAdmin = true;
           store.save();
+          await store.loadAdminData();
           this.render();
         } else {
-          app.toast('Invalid Admin PIN! Try: admin123');
+          app.toast('Invalid Admin PIN! Default: admin123');
         }
       };
       return;
     }
 
-    const totalRevenue = store.state.orders.reduce((s, o) => s + o.total, 0);
-    const totalCars = store.state.cars.reduce((s, c) => s + c.stock, 0);
+    const totalRevenue = store.state.orders.reduce((s, o) => s + Number(o.total || 0), 0);
+    const totalCars = store.state.cars.reduce((s, c) => s + Number(c.stock || 0), 0);
     const pendingSell = store.state.sellRequests.filter(r => r.status === 'Pending Review').length;
+    const dbBadge = store.dbConnected
+      ? '<span class="pill pill-new">● MongoDB Atlas Connected</span>'
+      : '<span class="pill pill-used">● Local Fallback Mode</span>';
 
     body.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
         <div class="tabs" style="margin-bottom:0;border-bottom:none;">
           <button class="tab-btn ${this.activeTab === 'overview' ? 'active' : ''}" onclick="adminUI.setTab('overview')">Overview</button>
-          <button class="tab-btn ${this.activeTab === 'inventory' ? 'active' : ''}" onclick="adminUI.setTab('inventory')">Inventory (${store.state.cars.length})</button>
           <button class="tab-btn ${this.activeTab === 'orders' ? 'active' : ''}" onclick="adminUI.setTab('orders')">Orders &amp; Delivery (${store.state.orders.length})</button>
+          <button class="tab-btn ${this.activeTab === 'inventory' ? 'active' : ''}" onclick="adminUI.setTab('inventory')">Inventory (${store.state.cars.length})</button>
           <button class="tab-btn ${this.activeTab === 'sell' ? 'active' : ''}" onclick="adminUI.setTab('sell')">Purchase Requests (${store.state.sellRequests.length})</button>
           <button class="tab-btn ${this.activeTab === 'settings' ? 'active' : ''}" onclick="adminUI.setTab('settings')">Settings</button>
         </div>
-        <button class="btn btn-danger btn-sm" onclick="adminUI.logout()">Logout Admin</button>
+        <div style="display:flex;align-items:center;gap:8px;">
+          ${dbBadge}
+          <button class="btn btn-ghost btn-sm" onclick="adminUI.refresh()">🔄 Refresh</button>
+          <button class="btn btn-danger btn-sm" onclick="adminUI.logout()">Logout</button>
+        </div>
       </div>
       <hr style="border:none;border-top:1px solid var(--border-subtle);margin-bottom:20px;" />
       <div id="admin-tab-content"></div>
@@ -62,8 +85,8 @@ const adminUI = {
           <div class="kpi-card"><span>Cars in Stock</span><strong>${totalCars}</strong></div>
           <div class="kpi-card"><span>Pending Trade-Ins</span><strong>${pendingSell}</strong></div>
         </div>
-        <h4 style="margin-bottom:10px;">Recent Orders</h4>
-        ${this.renderOrdersTable(store.state.orders.slice(0, 5))}
+        <h4 style="margin-bottom:10px;">Recent Incoming Orders</h4>
+        ${this.renderOrdersTable(store.state.orders.slice(0, 8))}
       `;
     } else if (this.activeTab === 'inventory') {
       content.innerHTML = `
@@ -121,7 +144,7 @@ const adminUI = {
       `;
       const addForm = document.getElementById('admin-add-car-form');
       if (addForm) {
-        addForm.onsubmit = (e) => {
+        addForm.onsubmit = async (e) => {
           e.preventDefault();
           const newCar = {
             id: 'bmw-' + Date.now(),
@@ -139,6 +162,9 @@ const adminUI = {
             image: document.getElementById('ac-img').value,
             description: 'Added via BMWCAR Admin Dashboard.'
           };
+          try {
+            await store.api('/api/cars', { method: 'POST', body: JSON.stringify(newCar) });
+          } catch (err) { /* fallback */ }
           store.state.cars.unshift(newCar);
           store.save();
           app.renderCars();
@@ -154,7 +180,7 @@ const adminUI = {
           <table>
             <thead><tr><th>ID</th><th>Seller</th><th>BMW Model</th><th>Asking Price</th><th>Status</th><th>Action</th></tr></thead>
             <tbody>
-              ${store.state.sellRequests.map(r => `
+              ${store.state.sellRequests.length ? store.state.sellRequests.map(r => `
                 <tr>
                   <td><code>${r.id}</code></td>
                   <td>${r.name}<br><small style="color:var(--text-muted)">${r.phone}</small></td>
@@ -166,7 +192,7 @@ const adminUI = {
                     <button class="btn btn-danger btn-sm" onclick="adminUI.updateSellStatus('${r.id}','Rejected')">Reject</button>
                   </td>
                 </tr>
-              `).join('')}
+              `).join('') : '<tr><td colspan="6" style="color:var(--text-muted);">No purchase requests yet.</td></tr>'}
             </tbody>
           </table>
         </div>
@@ -191,11 +217,17 @@ const adminUI = {
           </div>
         </form>
       `;
-      document.getElementById('admin-settings-form').onsubmit = (e) => {
+      document.getElementById('admin-settings-form').onsubmit = async (e) => {
         e.preventDefault();
-        store.state.settings.whatsappNumber = document.getElementById('set-wa').value.trim();
-        store.state.settings.dealershipName = document.getElementById('set-name').value.trim();
-        store.state.settings.dealershipAddress = document.getElementById('set-addr').value.trim();
+        const updated = {
+          whatsappNumber: document.getElementById('set-wa').value.trim(),
+          dealershipName: document.getElementById('set-name').value.trim(),
+          dealershipAddress: document.getElementById('set-addr').value.trim()
+        };
+        try {
+          await store.api('/api/settings', { method: 'PUT', body: JSON.stringify(updated) });
+        } catch (err) { /* fallback */ }
+        store.state.settings = updated;
         store.save();
         app.syncWhatsAppLinks();
         app.toast('Settings updated!');
@@ -209,12 +241,13 @@ const adminUI = {
     return `
       <div class="table-wrap">
         <table>
-          <thead><tr><th>Order ID</th><th>Customer</th><th>Total</th><th>Delivery</th><th>Status</th></tr></thead>
+          <thead><tr><th>Order ID</th><th>Customer</th><th>Items</th><th>Total</th><th>Delivery</th><th>Status</th></tr></thead>
           <tbody>
             ${orders.map(o => `
               <tr>
                 <td><code>${o.id}</code><br><small style="color:var(--text-muted)">${o.createdAt}</small></td>
                 <td>${o.customerName}<br><small style="color:var(--text-muted)">${o.phone}</small></td>
+                <td><small>${(o.items || []).map(i => `${i.name} (×${i.qty})`).join(', ')}</small></td>
                 <td><strong>${store.formatPrice(o.total)}</strong><br><small style="color:var(--text-muted)">${o.paymentMethod}</small></td>
                 <td>${o.deliveryType}<br><small style="color:var(--text-muted)">${o.address}</small></td>
                 <td>
@@ -230,10 +263,17 @@ const adminUI = {
     `;
   },
 
-  demoLogin() {
+  async demoLogin() {
     store.state.isAdmin = true;
     store.save();
+    await store.loadAdminData();
     this.render();
+  },
+
+  async refresh() {
+    await store.loadAdminData();
+    this.render();
+    app.toast('Synced latest orders & data!');
   },
 
   logout() {
@@ -252,17 +292,24 @@ const adminUI = {
     box.style.display = box.style.display === 'none' ? 'block' : 'none';
   },
 
-  updateStock(carId, val) {
+  async updateStock(carId, val) {
+    const stock = Math.max(0, Number(val) || 0);
+    try {
+      await store.api('/api/cars', { method: 'PATCH', body: JSON.stringify({ id: carId, stock }) });
+    } catch (err) { /* fallback */ }
     const car = store.state.cars.find(c => c.id === carId);
     if (car) {
-      car.stock = Math.max(0, Number(val) || 0);
+      car.stock = stock;
       store.save();
       app.renderCars();
       app.toast('Stock updated!');
     }
   },
 
-  deleteCar(carId) {
+  async deleteCar(carId) {
+    try {
+      await store.api(`/api/cars?id=${encodeURIComponent(carId)}`, { method: 'DELETE' });
+    } catch (err) { /* fallback */ }
     store.state.cars = store.state.cars.filter(c => c.id !== carId);
     store.save();
     app.renderCars();
@@ -270,7 +317,10 @@ const adminUI = {
     app.toast('Car removed from inventory.');
   },
 
-  updateOrderStatus(orderId, status) {
+  async updateOrderStatus(orderId, status) {
+    try {
+      await store.api('/api/orders', { method: 'PATCH', body: JSON.stringify({ id: orderId, status }) });
+    } catch (err) { /* fallback */ }
     const order = store.state.orders.find(o => o.id === orderId);
     if (order) {
       order.status = status;
@@ -286,7 +336,10 @@ const adminUI = {
     }
   },
 
-  updateSellStatus(reqId, status) {
+  async updateSellStatus(reqId, status) {
+    try {
+      await store.api('/api/sell', { method: 'PATCH', body: JSON.stringify({ id: reqId, status }) });
+    } catch (err) { /* fallback */ }
     const req = store.state.sellRequests.find(r => r.id === reqId);
     if (req) {
       req.status = status;
