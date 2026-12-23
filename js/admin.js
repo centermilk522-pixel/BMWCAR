@@ -56,8 +56,14 @@ const adminUI = {
     const dbBadge = store.dbConnected
       ? '<span class="pill pill-new">● MongoDB Atlas Connected</span>'
       : '<span class="pill pill-used">● Local Fallback Mode</span>';
+    const dbErrorBanner = (!store.dbConnected && store.lastDbError)
+      ? `<div style="padding:10px 14px;margin-bottom:14px;border-radius:8px;background:rgba(234,179,8,0.12);border:1px solid rgba(234,179,8,0.35);color:#fde047;font-size:0.85rem;">
+           <strong>Database Notice:</strong> ${store.lastDbError}. (Orders abhi browser localStorage mein save ho rahe hain. Vercel par <code>MONGODB_URI</code> set karein aur MongoDB Atlas mein <code>0.0.0.0/0</code> allow karein.)
+         </div>`
+      : '';
 
     body.innerHTML = `
+      ${dbErrorBanner}
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
         <div class="tabs" style="margin-bottom:0;border-bottom:none;">
           <button class="tab-btn ${this.activeTab === 'overview' ? 'active' : ''}" onclick="adminUI.setTab('overview')">Overview</button>

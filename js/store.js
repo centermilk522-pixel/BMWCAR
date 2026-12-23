@@ -3,16 +3,24 @@ const STORAGE_KEY = 'bmwcar_state_v1';
 const store = {
   state: null,
   dbConnected: false,
+  lastDbError: '',
 
   async api(path, options = {}) {
     const res = await fetch(path, {
       headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
       ...options
     });
-    const data = await res.json();
+    const text = await res.text();
+    let data = {};
+    try {
+      data = text ? JSON.parse(text) : {};
+    } catch (e) {
+      throw new Error(`Non-JSON response (${res.status})`);
+    }
     if (!res.ok || data.ok === false) {
       throw new Error(data.error || `API error (${res.status})`);
     }
+    this.lastDbError = '';
     return data;
   },
 
@@ -46,6 +54,7 @@ const store = {
     } catch (err) {
       console.warn('MongoDB API unavailable, using local fallback:', err.message);
       this.dbConnected = false;
+      this.lastDbError = err.message;
       this.save();
     }
   },
@@ -64,6 +73,8 @@ const store = {
       this.save();
     } catch (err) {
       console.warn('Admin sync fallback:', err.message);
+      this.dbConnected = false;
+      this.lastDbError = err.message;
     }
   },
 
@@ -137,6 +148,8 @@ const store = {
       this.save();
       return res.order;
     } catch (err) {
+      this.dbConnected = false;
+      this.lastDbError = err.message;
       // Local fallback
       const orderId = 'BMW-' + (1000 + this.state.orders.length + 1);
       const newOrder = {
