@@ -1,4 +1,4 @@
-const STORAGE_KEY = 'bmwcar_state_v1';
+const STORAGE_KEY = 'bmwcar_state_v2';
 
 const store = {
   state: null,
@@ -83,7 +83,7 @@ const store = {
   },
 
   formatPrice(num) {
-    return '$' + Number(num || 0).toLocaleString('en-US');
+    return 'PKR ' + Number(num || 0).toLocaleString('en-US');
   },
 
   addToCart(carId) {

@@ -6,7 +6,7 @@ const DEFAULT_CARS = [
     name: '2025 BMW M4 Competition',
     series: 'M Series',
     condition: 'New',
-    price: 84500,
+    price: 45000000,
     year: 2025,
     hp: 503,
     acceleration: '3.5s',
@@ -22,7 +22,7 @@ const DEFAULT_CARS = [
     name: '2024 BMW M5 CS',
     series: 'M Series',
     condition: 'Pre-Owned',
-    price: 129000,
+    price: 68000000,
     year: 2024,
     hp: 627,
     acceleration: '3.0s',
@@ -38,7 +38,7 @@ const DEFAULT_CARS = [
     name: '2025 BMW X5 M Competition',
     series: 'X Series',
     condition: 'New',
-    price: 124800,
+    price: 65000000,
     year: 2025,
     hp: 617,
     acceleration: '3.8s',
@@ -54,7 +54,7 @@ const DEFAULT_CARS = [
     name: '2025 BMW i7 xDrive60',
     series: 'i Series',
     condition: 'New',
-    price: 121500,
+    price: 62000000,
     year: 2025,
     hp: 536,
     acceleration: '4.5s',
@@ -70,7 +70,7 @@ const DEFAULT_CARS = [
     name: '2023 BMW 330i M Sport',
     series: 'Sedan',
     condition: 'Pre-Owned',
-    price: 46500,
+    price: 24500000,
     year: 2023,
     hp: 255,
     acceleration: '5.6s',
@@ -86,7 +86,7 @@ const DEFAULT_CARS = [
     name: '2024 BMW iX M60',
     series: 'i Series',
     condition: 'Pre-Owned',
-    price: 96000,
+    price: 49000000,
     year: 2024,
     hp: 610,
     acceleration: '3.6s',
@@ -108,6 +108,11 @@ module.exports = async (req, res) => {
       const count = await col.countDocuments();
       if (count === 0) {
         await col.insertMany(DEFAULT_CARS);
+      } else {
+        // Auto-migrate legacy USD prices to PKR if any default car still has price < 1,000,000
+        for (const def of DEFAULT_CARS) {
+          await col.updateOne({ id: def.id, price: { $lt: 1000000 } }, { $set: { price: def.price } });
+        }
       }
       const cars = await col.find({}, { projection: { _id: 0 } }).sort({ year: -1 }).toArray();
       return sendJson(res, 200, { ok: true, cars });

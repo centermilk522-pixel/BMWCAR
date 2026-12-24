@@ -114,7 +114,7 @@ const adminUI = {
             <div class="form-group"><label>Condition</label>
               <select class="select" id="ac-cond"><option value="New">New</option><option value="Pre-Owned">Pre-Owned</option></select>
             </div>
-            <div class="form-group"><label>Price ($)</label><input type="number" class="input" id="ac-price" required value="95000" /></div>
+            <div class="form-group"><label>Price (PKR)</label><input type="number" class="input" id="ac-price" required value="35000000" /></div>
             <div class="form-group"><label>Horsepower (HP)</label><input type="number" class="input" id="ac-hp" required value="503" /></div>
             <div class="form-group"><label>Stock Qty</label><input type="number" class="input" id="ac-stock" required value="1" min="0" /></div>
             <div class="form-group full"><label>Image</label>
