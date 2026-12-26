@@ -492,8 +492,8 @@ button, input, select, textarea {
 .car-actions {
   margin-top: auto;
   display: grid;
-  grid-template-columns: 1fr auto auto;
-  gap: 8px;
+  grid-template-columns: 1fr auto auto auto;
+  gap: 6px;
 }
 
 /* Sell Your BMW & Order Tracking Panels */
@@ -820,6 +820,91 @@ th {
   border-radius: var(--radius-sm);
   font-size: 0.9rem;
   box-shadow: var(--shadow-lg);
+}
+
+/* 360° Studio Viewer */
+.viewer-360-stage {
+  position: relative;
+  width: 100%;
+  height: 380px;
+  border-radius: var(--radius-md);
+  background: radial-gradient(circle at 50% 60%, rgba(28, 105, 212, 0.25), #05070b 75%);
+  border: 1px solid var(--border-strong);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: grab;
+  user-select: none;
+  touch-action: pan-y;
+  perspective: 1100px;
+}
+
+.viewer-360-stage:active {
+  cursor: grabbing;
+}
+
+.viewer-360-img {
+  width: 88%;
+  height: 82%;
+  object-fit: cover;
+  border-radius: 14px;
+  box-shadow: 0 24px 55px rgba(0, 0, 0, 0.75);
+  transition: transform 0.12s ease-out, opacity 0.25s ease;
+  pointer-events: none;
+}
+
+.turntable-ring {
+  position: absolute;
+  bottom: 14px;
+  width: 72%;
+  height: 34px;
+  border-radius: 50%;
+  border: 2px dashed rgba(126, 181, 255, 0.45);
+  pointer-events: none;
+  box-shadow: 0 0 24px rgba(28, 105, 212, 0.35);
+}
+
+.viewer-degree-badge {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  background: rgba(7, 9, 13, 0.85);
+  border: 1px solid var(--bmw-blue);
+  color: #7eb5ff;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.viewer-angle-badge {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  background: rgba(7, 9, 13, 0.85);
+  border: 1px solid var(--border-strong);
+  color: var(--text-primary);
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.viewer-360-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.viewer-slider {
+  width: 100%;
+  accent-color: var(--bmw-blue);
+  margin-top: 12px;
+  cursor: pointer;
 }
 
 footer {

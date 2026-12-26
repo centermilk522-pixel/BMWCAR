@@ -162,8 +162,9 @@ const app = {
             <div class="car-actions">
               <button class="btn btn-primary btn-sm" ${soldOut ? 'disabled style="opacity:0.5;cursor:not-allowed;"' : ''}
                 onclick="app.addCar('${car.id}')">
-                ${soldOut ? 'Out of Stock' : '🛒 Add to Cart'}
+                ${soldOut ? 'Out of Stock' : '🛒 Add'}
               </button>
+              <button class="btn btn-outline btn-sm" onclick="app.open360Modal('${car.id}')" title="360° Interactive View">🔄 360°</button>
               <button class="btn btn-ghost btn-sm" onclick="app.openCarModal('${car.id}')">Specs</button>
               <a href="${waLink}" target="_blank" rel="noopener" class="btn btn-whatsapp btn-sm" title="Chat on WhatsApp">💬</a>
             </div>
@@ -202,6 +203,7 @@ const app = {
           </div>
           <div style="display:flex;flex-wrap:wrap;gap:10px;">
             <button class="btn btn-primary" ${car.stock <= 0 ? 'disabled' : ''} onclick="app.addCar('${car.id}');app.closeModals();">🛒 Add to Cart</button>
+            <button class="btn btn-outline" onclick="app.closeModals();app.open360Modal('${car.id}');">🔄 360° View</button>
             <button class="btn btn-outline" onclick="app.toggleWish('${car.id}')">${isSaved ? '❤️ Saved' : '🤍 Save'}</button>
             <a href="${waLink}" target="_blank" rel="noopener" class="btn btn-whatsapp">💬 WhatsApp</a>
           </div>
@@ -417,7 +419,133 @@ const app = {
     this.toast('Logged out.');
   },
 
+  v360State: { angle: 0, spinTimer: null, zoom: 1, car: null },
+
+  open360Modal(carId) {
+    const car = store.state.cars.find(c => c.id === carId);
+    if (!car) return;
+    this.stop360Spin();
+    this.v360State = { angle: 0, spinTimer: null, zoom: 1, car };
+
+    document.getElementById('v360-title').textContent = `${car.name} — 360° Studio View`;
+    document.getElementById('v360-body').innerHTML = `
+      <div class="viewer-360-stage" id="v360-stage">
+        <span class="viewer-degree-badge" id="v360-deg">0°</span>
+        <span class="viewer-angle-badge" id="v360-label">Exterior Front 3/4 (Drag to Rotate)</span>
+        <img src="${car.image}" alt="${car.name}" class="viewer-360-img" id="v360-img" />
+        <div class="turntable-ring"></div>
+      </div>
+      <input type="range" min="0" max="359" value="0" class="viewer-slider" id="v360-slider" />
+      <div class="viewer-360-controls">
+        <div style="display:flex;flex-wrap:wrap;gap:8px;">
+          <button class="btn btn-ghost btn-sm" onclick="app.set360Angle(0)">Front 3/4 (0°)</button>
+          <button class="btn btn-ghost btn-sm" onclick="app.set360Angle(150)">Rear OLED (150°)</button>
+          <button class="btn btn-ghost btn-sm" onclick="app.set360Angle(270)">Interior Cockpit (270°)</button>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button class="btn btn-outline btn-sm" id="v360-zoom-btn" onclick="app.toggle360Zoom()">🔍 Zoom</button>
+          <button class="btn btn-primary btn-sm" id="v360-spin-btn" onclick="app.toggle360Spin()">▶ Auto 360° Spin</button>
+        </div>
+      </div>
+    `;
+
+    const stage = document.getElementById('v360-stage');
+    const slider = document.getElementById('v360-slider');
+    let dragging = false;
+    let startX = 0;
+    let startAngle = 0;
+
+    const onStart = (x) => {
+      dragging = true;
+      startX = x;
+      startAngle = this.v360State.angle;
+      this.stop360Spin();
+    };
+    const onMove = (x) => {
+      if (!dragging) return;
+      const delta = Math.round((x - startX) * 0.65);
+      const next = ((startAngle + delta) % 360 + 360) % 360;
+      this.set360Angle(next);
+    };
+    const onEnd = () => { dragging = false; };
+
+    stage.onmousedown = (e) => onStart(e.clientX);
+    window.addEventListener('mousemove', (e) => onMove(e.clientX));
+    window.addEventListener('mouseup', onEnd);
+    stage.ontouchstart = (e) => onStart(e.touches[0].clientX);
+    stage.ontouchmove = (e) => onMove(e.touches[0].clientX);
+    stage.ontouchend = onEnd;
+    slider.oninput = (e) => { this.stop360Spin(); this.set360Angle(Number(e.target.value)); };
+
+    this.set360Angle(0);
+    document.getElementById('viewer360-modal').classList.add('open');
+  },
+
+  set360Angle(deg) {
+    const car = this.v360State.car;
+    if (!car) return;
+    const angle = ((deg % 360) + 360) % 360;
+    this.v360State.angle = angle;
+
+    const img = document.getElementById('v360-img');
+    const degEl = document.getElementById('v360-deg');
+    const labelEl = document.getElementById('v360-label');
+    const slider = document.getElementById('v360-slider');
+    if (!img) return;
+
+    let src = car.image;
+    let label = 'Exterior Front 3/4';
+    if (angle >= 120 && angle < 240) {
+      src = 'assets/images/bmw-rear.jpg';
+      label = 'Rear 3/4 & OLED Taillights';
+    } else if (angle >= 240) {
+      src = 'assets/images/bmw-interior.jpg';
+      label = 'M Carbon Interior Cockpit';
+    }
+
+    if (!img.src.endsWith(src)) img.src = src;
+    const tilt = Math.sin((angle * Math.PI) / 180) * 14;
+    img.style.transform = `rotateY(${tilt}deg) scale(${this.v360State.zoom})`;
+    degEl.textContent = `${angle}°`;
+    labelEl.textContent = label;
+    if (slider) slider.value = angle;
+  },
+
+  toggle360Zoom() {
+    this.v360State.zoom = this.v360State.zoom === 1 ? 1.18 : 1;
+    const btn = document.getElementById('v360-zoom-btn');
+    if (btn) btn.textContent = this.v360State.zoom > 1 ? '🔍 Reset Zoom' : '🔍 Zoom';
+    this.set360Angle(this.v360State.angle);
+  },
+
+  toggle360Spin() {
+    const btn = document.getElementById('v360-spin-btn');
+    if (this.v360State.spinTimer) {
+      this.stop360Spin();
+      return;
+    }
+    if (btn) btn.textContent = '⏸ Pause Spin';
+    this.v360State.spinTimer = setInterval(() => {
+      this.set360Angle(this.v360State.angle + 3);
+    }, 55);
+  },
+
+  stop360Spin() {
+    if (this.v360State.spinTimer) {
+      clearInterval(this.v360State.spinTimer);
+      this.v360State.spinTimer = null;
+    }
+    const btn = document.getElementById('v360-spin-btn');
+    if (btn) btn.textContent = '▶ Auto 360° Spin';
+  },
+
+  close360Modal() {
+    this.stop360Spin();
+    document.getElementById('viewer360-modal').classList.remove('open');
+  },
+
   closeModals() {
+    this.stop360Spin();
     document.querySelectorAll('.modal-backdrop').forEach(m => m.classList.remove('open'));
   },
 

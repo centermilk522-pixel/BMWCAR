@@ -1,4 +1,4 @@
-const STORAGE_KEY = 'bmwcar_state_v2';
+const STORAGE_KEY = 'bmwcar_state_v3';
 
 const store = {
   state: null,

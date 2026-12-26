@@ -119,10 +119,14 @@ const adminUI = {
             <div class="form-group"><label>Stock Qty</label><input type="number" class="input" id="ac-stock" required value="1" min="0" /></div>
             <div class="form-group full"><label>Image</label>
               <select class="select" id="ac-img">
-                <option value="assets/images/bmw-m4.jpg">BMW M Sport Coupe</option>
+                <option value="assets/images/bmw-m4.jpg">BMW M4 Competition</option>
+                <option value="assets/images/bmw-m3.jpg">BMW M3 Green</option>
                 <option value="assets/images/bmw-m5.jpg">BMW M5 Black Sedan</option>
                 <option value="assets/images/bmw-x5m.jpg">BMW X5 M SUV</option>
+                <option value="assets/images/bmw-x7.jpg">BMW X7 Blue SUV</option>
+                <option value="assets/images/bmw-z4.jpg">BMW Z4 Red Roadster</option>
                 <option value="assets/images/bmw-i7.jpg">BMW i7 Electric Luxury</option>
+                <option value="assets/images/bmw-i8.jpg">BMW i8 Hybrid Supercar</option>
               </select>
             </div>
             <div class="form-group full"><button type="submit" class="btn btn-primary btn-sm">Save Car to Showroom</button></div>
